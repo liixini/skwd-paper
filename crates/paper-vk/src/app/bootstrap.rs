@@ -293,6 +293,7 @@ pub(crate) fn run() -> Result<()> {
     {
         volume = vol.min(100);
     }
+    ctl::set_audio_source(parse_flag(&args[3..], "--audio-source").map(str::to_owned));
     let persist = args[3..].iter().any(|arg| arg == "--persist");
     let shader = parse_flag(&args[3..], "--shader");
     let start_fade = parse_flag(&args[3..], "--transition-from").map(|from| StartFade {

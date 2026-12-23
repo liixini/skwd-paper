@@ -1,7 +1,17 @@
 use paper_control::PaperCommand;
 use std::os::fd::RawFd;
+use std::sync::OnceLock;
 
 static STDIN_ENABLED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(true);
+static AUDIO_SOURCE: OnceLock<Option<String>> = OnceLock::new();
+
+pub fn set_audio_source(source: Option<String>) {
+    let _ = AUDIO_SOURCE.set(source);
+}
+
+fn audio_source(video: &str) -> &str {
+    AUDIO_SOURCE.get().and_then(|source| source.as_deref()).unwrap_or(video)
+}
 
 pub fn set_stdin_enabled(enabled: bool) {
     STDIN_ENABLED.store(enabled, std::sync::atomic::Ordering::Relaxed);
@@ -26,7 +36,7 @@ pub enum AudioSink {
 
 impl AudioSink {
     fn media(video: &str, mute: bool, volume: u32, playback: paper_control::PlaybackState) -> Self {
-        let mut audio = paper_audio::GatedAudio::new(video, true, volume);
+        let mut audio = paper_audio::GatedAudio::new(audio_source(video), true, volume);
         audio.set_pause(playback.paused);
         audio.set_duck(playback.ducked);
         audio.set_mute(mute);
@@ -480,8 +490,9 @@ impl Ctl {
 
     pub fn swap_audio(&mut self, path: &str, with_audio: bool) {
         if with_audio {
+            let audio_path = audio_source(path);
             match &mut self.audio {
-                Some(AudioSink::Media(audio)) => audio.swap(path, self.mute, self.volume),
+                Some(AudioSink::Media(audio)) => audio.swap(audio_path, self.mute, self.volume),
                 _ => {
                     self.audio = Some(AudioSink::media(
                         path,

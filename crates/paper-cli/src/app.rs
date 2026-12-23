@@ -3,7 +3,7 @@ use anyhow::{Context, Result, anyhow};
 use paper_control::{
     ApplyRequest, Assignment, AudioSetRequest, CapabilitiesRequest, FillMode, Layer, PauseRequest,
     RendererPolicy, Request, RequestParams, Source, SourceKind, StatusRequest, StopRequest,
-    TransitionPolicy, is_video_path,
+    TransitionPolicy, is_url, is_video_path,
 };
 use std::io::Read;
 use std::path::Path;
@@ -87,6 +87,7 @@ fn apply_request(args: crate::cli::ApplyArgs) -> Result<ApplyRequest> {
     let source = Source { kind, path, properties };
     let outputs = normalize_outputs(output.split(',').map(str::to_string).collect());
     let mut assignment = Assignment::new(outputs, source);
+    assignment.audio_source = args.audio_source;
     if let Some(fill_mode) = args.fill_mode {
         assignment.fill_mode = protocol_fill(fill_mode);
     }
@@ -130,9 +131,10 @@ fn normalize_outputs(outputs: Vec<String>) -> Vec<String> {
 fn resolve_paths(request: &mut ApplyRequest) -> Result<()> {
     for assignment in &mut request.assignments {
         let paths = std::iter::once(&mut assignment.source.path)
+            .chain(assignment.audio_source.as_mut())
             .chain(assignment.transition.as_mut().and_then(|transition| transition.from.as_mut()));
         for path in paths {
-            if !path.trim().is_empty() && !path.starts_with('-') {
+            if !path.trim().is_empty() && !path.starts_with('-') && !is_url(path) {
                 *path = std::path::absolute(&*path)?
                     .into_os_string()
                     .into_string()

@@ -41,7 +41,7 @@ fn main() {
     }
     paper_log::init_tracing("skwd-wall-vk");
     sandbox::arm_reexec();
-    if let Err(err) = sandbox::restrict_renderer() {
+    if let Err(err) = sandbox::restrict_renderer_for(&arguments) {
         app::signal_startup_failure(&format!("renderer sandbox unavailable: {err}"));
         tracing::error!("renderer sandbox unavailable: {err}");
         std::process::exit(1);

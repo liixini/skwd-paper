@@ -93,6 +93,68 @@ fn retired_engine_fields_ignored() {
 }
 
 #[test]
+fn audio_source_requires_video_and_valid_path() {
+    let mut static_assignment = assignment(&["DP-1"], Source::static_file("/wall/a.png"));
+    static_assignment.audio_source = Some("/wall/a.ogg".into());
+    assert_eq!(
+        ApplyRequest { assignments: vec![static_assignment], replace_all: false, policy: None }
+            .validate(),
+        Err(ValidationError::AudioSourceNotAllowed(SourceKind::Static))
+    );
+
+    let mut video = assignment(&["DP-1"], Source::video("/wall/a.mp4"));
+    video.audio_source = Some(" ".into());
+    assert_eq!(
+        ApplyRequest { assignments: vec![video.clone()], replace_all: false, policy: None }
+            .validate(),
+        Err(ValidationError::EmptyAudioSource)
+    );
+    video.audio_source = Some("--audio".into());
+    assert_eq!(
+        ApplyRequest { assignments: vec![video.clone()], replace_all: false, policy: None }
+            .validate(),
+        Err(ValidationError::AudioSourceStartsWithDash)
+    );
+    video.audio_source = Some("https://example.com/audio.m4a".into());
+    assert_eq!(
+        ApplyRequest { assignments: vec![video], replace_all: false, policy: None }.validate(),
+        Ok(())
+    );
+}
+
+#[test]
+fn audio_source_wire_and_legacy_payload() {
+    let mut wallpaper_engine = assignment(&["DP-1"], Source::wallpaper_engine("/scene"));
+    wallpaper_engine.audio_source = Some("/wall/audio.ogg".into());
+    assert_eq!(
+        ApplyRequest { assignments: vec![wallpaper_engine], replace_all: false, policy: None }
+            .validate(),
+        Err(ValidationError::AudioSourceNotAllowed(SourceKind::WallpaperEngine))
+    );
+
+    let mut video = assignment(&["DP-1"], Source::video("/wall/a.mp4"));
+    video.audio_source = Some("https://example.com/audio.m4a".into());
+    let request = Request::new(
+        1,
+        RequestParams::Apply(ApplyRequest {
+            assignments: vec![video],
+            replace_all: false,
+            policy: None,
+        }),
+    );
+    let line = encode_ndjson(&request).unwrap();
+    assert!(line.contains(r#""audio_source":"https://example.com/audio.m4a""#), "{line}");
+    assert_eq!(decode_ndjson::<Request>(&line).unwrap(), request);
+
+    let legacy: Assignment = serde_json::from_str(
+        r#"{"outputs":["DP-1"],"source":{"kind":"video","path":"/wall/a.mp4"}}"#,
+    )
+    .unwrap();
+    assert_eq!(legacy.audio_source, None);
+    assert_eq!(serde_json::to_string(&legacy).unwrap().contains("audio_source"), false);
+}
+
+#[test]
 fn assignment_options_golden() {
     let mut configured = assignment(&["DP-1"], Source::video("/wall/a.mp4"));
     configured.fill_mode = FillMode::Fit;

@@ -456,6 +456,9 @@ impl BackendPaths {
             },
         };
         if source.kind != SourceKind::Static {
+            if let Some(audio_source) = &assignment.audio_source {
+                command.arg("--audio-source").arg(audio_source);
+            }
             command
                 .arg(if overlay { "--transition-hold" } else { "--persist" })
                 .arg("--fill-mode")

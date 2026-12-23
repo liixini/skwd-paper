@@ -43,6 +43,10 @@ fn jge(k: u32, jt: u8, jf: u8) -> sock_filter {
 const X32_SYSCALL_BIT: u32 = 0x4000_0000;
 
 pub fn deny_filter(blocked: &[libc::c_long]) -> Vec<sock_filter> {
+    deny_filter_with_network(blocked, false)
+}
+
+pub fn deny_filter_with_network(blocked: &[libc::c_long], allow_network: bool) -> Vec<sock_filter> {
     let deny = errno_ret();
     let mut program = vec![
         stmt(BPF_LD | BPF_W | BPF_ABS, OFF_ARCH),
@@ -58,6 +62,10 @@ pub fn deny_filter(blocked: &[libc::c_long]) -> Vec<sock_filter> {
     for &number in blocked {
         program.push(jeq(number as u32, 0, 1));
         program.push(stmt(BPF_RET | BPF_K, deny));
+    }
+    if allow_network {
+        program.push(stmt(BPF_RET | BPF_K, libc::SECCOMP_RET_ALLOW));
+        return program;
     }
     program.push(jeq(libc::SYS_socket as u32, 0, 3));
     program.push(stmt(BPF_LD | BPF_W | BPF_ABS, OFF_ARG0));

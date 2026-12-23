@@ -29,9 +29,11 @@ trap 'rm -rf -- "$work_dir"' EXIT
 
 cat > "$work_dir/probe.c" <<'PROBE'
 #include <stdio.h>
+#include <string.h>
 #include <libavutil/avutil.h>
 #include <libavutil/hwcontext.h>
 #include <libavcodec/avcodec.h>
+#include <libavformat/avformat.h>
 
 static int codec_has(const AVCodec *codec, enum AVHWDeviceType want) {
     if (!codec) return 0;
@@ -44,6 +46,18 @@ static int codec_has(const AVCodec *codec, enum AVHWDeviceType want) {
 
 int main(void) {
     printf("ffmpeg %s\n", av_version_info());
+    avformat_network_init();
+
+    int http = 0, https = 0, rtsp = 0;
+    void *opaque = NULL;
+    const char *protocol = NULL;
+    while ((protocol = avio_enum_protocols(&opaque, 0)) != NULL) {
+        if (strcmp(protocol, "http") == 0) http = 1;
+        if (strcmp(protocol, "https") == 0) https = 1;
+        if (strcmp(protocol, "rtsp") == 0) rtsp = 1;
+    }
+    const AVInputFormat *hls = av_find_input_format("hls");
+    printf("protocols http=%d https=%d rtsp=%d hls=%d\n", http, https, rtsp, hls != NULL);
 
     int vaapi = 0, vulkan = 0;
     enum AVHWDeviceType type = AV_HWDEVICE_TYPE_NONE;
@@ -75,6 +89,8 @@ int main(void) {
     printf("hevc vaapi=%d vulkan=%d\n", hevc_vaapi, hevc_vulkan);
     printf("av1 vaapi=%d vulkan=%d\n", av1_vaapi, av1_vulkan);
 
+    if (!http || !https || !rtsp) { printf("FAIL missing network protocols\n"); return 1; }
+    if (!hls) { printf("FAIL missing hls demuxer\n"); return 1; }
     if (!vaapi) { printf("FAIL no vaapi hwdevice\n"); return 1; }
     if (!vulkan) { printf("FAIL no vulkan hwdevice\n"); return 1; }
     if (!dav1d) { printf("FAIL no libdav1d decoder\n"); return 1; }
