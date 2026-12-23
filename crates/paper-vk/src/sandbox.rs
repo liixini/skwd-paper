@@ -52,7 +52,26 @@ pub fn reexec(args: Vec<std::ffi::CString>) -> String {
 
 #[cfg(target_os = "linux")]
 pub fn restrict_renderer() -> Result<(), String> {
-    paper_runtime::seccomp::apply(&paper_runtime::seccomp::deny_filter(BLOCKED), false, None)
+    restrict_renderer_with_network(false)
+}
+
+#[cfg(target_os = "linux")]
+pub fn restrict_renderer_for(arguments: &[String]) -> Result<(), String> {
+    restrict_renderer_with_network(arguments_use_network(arguments))
+}
+
+#[cfg(target_os = "linux")]
+pub(crate) fn arguments_use_network(arguments: &[String]) -> bool {
+    arguments.iter().skip(1).any(|argument| paper_control::is_remote_url(argument))
+}
+
+#[cfg(target_os = "linux")]
+fn restrict_renderer_with_network(allow_network: bool) -> Result<(), String> {
+    paper_runtime::seccomp::apply(
+        &paper_runtime::seccomp::deny_filter_with_network(BLOCKED, allow_network),
+        false,
+        None,
+    )
 }
 
 #[cfg(target_os = "linux")]

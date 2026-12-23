@@ -12,6 +12,32 @@ fn video_ext_case_insensitive() {
 }
 
 #[test]
+fn remote_urls_are_video_sources() {
+    for url in [
+        "http://127.0.0.1:8765/clip.mp4",
+        "https://example.com/watch?v=abc",
+        "https://example.com/live",
+        "https://example.com/feed.m3u8",
+        "rtsp://192.168.1.5:8554/cam",
+        "RTMP://example.com/live/stream",
+    ] {
+        assert!(is_remote_url(url), "{url}");
+        assert!(is_video_path(url), "{url}");
+    }
+    for path in [
+        "/lib/clip.mp4",
+        "relative/path.mp4",
+        "http://",
+        "://example.com",
+        "1http://example.com",
+        "http:example.com",
+        "/tmp/http://example.com",
+    ] {
+        assert!(!is_remote_url(path), "{path}");
+    }
+}
+
+#[test]
 fn animated_gifs_use_video_but_single_frames_stay_static() {
     let directory = tempfile::tempdir().unwrap();
     for frames in [1, 2] {

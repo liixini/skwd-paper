@@ -346,6 +346,8 @@ pub struct Assignment {
     pub volume: u32,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub system_audio: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub audio_source: Option<String>,
     #[serde(default, skip_serializing_if = "is_assignment_default")]
     pub layer: Layer,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -362,6 +364,7 @@ impl Assignment {
             mute: default_mute(),
             volume: default_volume(),
             system_audio: None,
+            audio_source: None,
             layer: Layer::default(),
             transition: None,
         }
@@ -396,6 +399,17 @@ impl ApplyRequest {
                 return Err(ValidationError::AssignmentWithoutOutputs);
             }
             assignment.source.validate()?;
+            if let Some(audio_source) = &assignment.audio_source {
+                if assignment.source.kind != SourceKind::Video {
+                    return Err(ValidationError::AudioSourceNotAllowed(assignment.source.kind));
+                }
+                if audio_source.trim().is_empty() {
+                    return Err(ValidationError::EmptyAudioSource);
+                }
+                if audio_source.starts_with('-') {
+                    return Err(ValidationError::AudioSourceStartsWithDash);
+                }
+            }
             if assignment.volume > 100 {
                 return Err(ValidationError::VolumeOutOfRange(assignment.volume));
             }
@@ -641,6 +655,8 @@ pub struct AssignmentStatus {
     pub volume: u32,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub system_audio: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub audio_source: Option<String>,
     pub layer: Layer,
     pub generation: u64,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -663,6 +679,7 @@ impl AssignmentStatus {
             mute: assignment.mute,
             volume: assignment.volume,
             system_audio: assignment.system_audio,
+            audio_source: assignment.audio_source.clone(),
             layer: assignment.layer,
             generation,
             pid,
@@ -990,6 +1007,9 @@ pub enum ValidationError {
     EmptyOutput,
     EmptySourcePath,
     SourcePathStartsWithDash,
+    EmptyAudioSource,
+    AudioSourceStartsWithDash,
+    AudioSourceNotAllowed(SourceKind),
     TransitionNotAllowed(SourceKind),
     EmptyTransitionFrom,
     TransitionFromStartsWithDash,
@@ -1051,6 +1071,13 @@ impl Display for ValidationError {
             Self::EmptySourcePath => formatter.write_str("source path must not be empty"),
             Self::SourcePathStartsWithDash => {
                 formatter.write_str("source path must not start with a hyphen")
+            }
+            Self::EmptyAudioSource => formatter.write_str("audio source must not be empty"),
+            Self::AudioSourceStartsWithDash => {
+                formatter.write_str("audio source must not start with a hyphen")
+            }
+            Self::AudioSourceNotAllowed(kind) => {
+                write!(formatter, "audio source is not supported for {kind:?} sources")
             }
             Self::TransitionNotAllowed(kind) => {
                 write!(formatter, "transitions are not supported for {kind:?} sources")

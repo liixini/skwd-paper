@@ -18,14 +18,18 @@ for tool in curl find grep make mktemp nasm nproc patchelf pkg-config realpath s
     fi
 done
 
-for module in libva libva-drm libdrm vulkan dav1d zlib; do
+for module in libva libva-drm libdrm vulkan dav1d zlib openssl; do
     if ! pkg-config --exists "$module"; then
         echo "required build dependency is unavailable: $module" >&2
         exit 127
     fi
 done
 
-vulkan_include=$(pkg-config --variable=includedir vulkan 2>/dev/null || printf /usr/include)
+vulkan_include="${VULKAN_INCLUDE_DIR:-$(pkg-config --variable=includedir vulkan 2>/dev/null || printf /usr/include)}"
+if [[ ! -f "${vulkan_include:-/usr/include}/vulkan/vulkan.h" && -n "${HOME:-}" ]] \
+    && [[ -f "$HOME/.cache/skwd-build/Vulkan-Headers/include/vulkan/vulkan.h" ]]; then
+    vulkan_include="$HOME/.cache/skwd-build/Vulkan-Headers/include"
+fi
 if [[ ! -f "${vulkan_include:-/usr/include}/vulkan/vulkan.h" ]]; then
     echo "required build dependency is unavailable: vulkan/vulkan.h" >&2
     echo "install the Vulkan headers package, not only the loader" >&2
@@ -105,7 +109,6 @@ readonly stage_dir="$build_dir/stage"
         --disable-programs \
         --disable-doc \
         --disable-debug \
-        --disable-network \
         --disable-avdevice \
         --disable-avfilter \
         --disable-encoders \
@@ -113,13 +116,16 @@ readonly stage_dir="$build_dir/stage"
         --enable-avcodec \
         --enable-avformat \
         --enable-avutil \
+        --enable-network \
+        --enable-openssl \
         --enable-swresample \
         --enable-swscale \
         --enable-zlib \
         --enable-vaapi \
         --enable-vulkan \
         --enable-libdrm \
-        --enable-libdav1d
+        --enable-libdav1d \
+        --extra-cflags="-I${vulkan_include}"
 )
 
 make -C "$source_dir" -j "$build_jobs"

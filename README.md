@@ -118,8 +118,10 @@ The arcade reads the current Skwd palette when the transition starts. Standalone
 | --- | --- | --- |
 | Automatic (default) | Omit `--kind` | Detect images, animated GIFs, videos and Wallpaper Engine project directories |
 | Static image | `--kind static` | Images; display GIFs as a still image |
-| Video | `--kind video` | Local videos and animated GIFs |
+| Video | `--kind video` | Local videos, video URLs (`http`/`https`/`rtsp`; HLS/m3u8) and animated GIFs |
 | Wallpaper Engine | `--kind we` | Supported scene or video projects |
+
+The packaged FFmpeg runtime enables network protocols and OpenSSL so video URLs work. A renderer only gets network access when one of its arguments is a remote URL; local images, videos and scenes keep the network-blocked sandbox.
 
 ## Layers
 
@@ -137,6 +139,7 @@ The direct `skwd-wall-vk` compatibility command defaults to `bottom`. Elevated v
 | Setting | Option |
 | --- | --- |
 | Mute or unmute; default muted | `--mute true` / `--mute false` |
+| Audio source for a video, as a path or URL; defaults to the video's own audio | `--audio-source audio.m4a` |
 | Volume: 0-100; default 80 | `--volume 30` |
 | Pause after 60 seconds without input; requires idle-notify | `--idle-seconds 60 --replace-all` |
 | Disable inactivity pausing | `--idle-seconds 0 --replace-all` |

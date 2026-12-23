@@ -60,6 +60,34 @@ fn relative_paths_are_resolved_before_contacting_the_controller() {
 }
 
 #[test]
+fn remote_urls_are_not_absolutized() {
+    let cli = crate::cli::Cli::try_parse_from([
+        "skwd-paper",
+        "apply",
+        "DP-1",
+        "https://example.com/watch?v=1",
+        "--audio-source",
+        "https://example.com/audio.m4a",
+        "--transition",
+        "--transition-from",
+        "https://example.com/previous.mp4",
+    ])
+    .unwrap();
+    let crate::cli::Command::Apply(args) = cli.command else { panic!("expected apply") };
+    let request = apply_request(args).unwrap();
+    assert_eq!(request.assignments[0].source.kind, paper_control::SourceKind::Video);
+    assert_eq!(request.assignments[0].source.path, "https://example.com/watch?v=1");
+    assert_eq!(
+        request.assignments[0].audio_source.as_deref(),
+        Some("https://example.com/audio.m4a")
+    );
+    assert_eq!(
+        request.assignments[0].transition.as_ref().unwrap().from.as_deref(),
+        Some("https://example.com/previous.mp4")
+    );
+}
+
+#[test]
 fn manifest_literal_and_file() {
     let json =
         r#"{"assignments":[{"outputs":["DP-1"],"source":{"kind":"video","path":"/wall/a.mp4"}}]}"#;

@@ -93,6 +93,36 @@ fn retired_engine_fields_ignored() {
 }
 
 #[test]
+fn audio_source_requires_video_and_valid_path() {
+    let mut static_assignment = assignment(&["DP-1"], Source::static_file("/wall/a.png"));
+    static_assignment.audio_source = Some("/wall/a.ogg".into());
+    assert_eq!(
+        ApplyRequest { assignments: vec![static_assignment], replace_all: false, policy: None }
+            .validate(),
+        Err(ValidationError::AudioSourceNotAllowed(SourceKind::Static))
+    );
+
+    let mut video = assignment(&["DP-1"], Source::video("/wall/a.mp4"));
+    video.audio_source = Some(" ".into());
+    assert_eq!(
+        ApplyRequest { assignments: vec![video.clone()], replace_all: false, policy: None }
+            .validate(),
+        Err(ValidationError::EmptyAudioSource)
+    );
+    video.audio_source = Some("--audio".into());
+    assert_eq!(
+        ApplyRequest { assignments: vec![video.clone()], replace_all: false, policy: None }
+            .validate(),
+        Err(ValidationError::AudioSourceStartsWithDash)
+    );
+    video.audio_source = Some("https://example.com/audio.m4a".into());
+    assert_eq!(
+        ApplyRequest { assignments: vec![video], replace_all: false, policy: None }.validate(),
+        Ok(())
+    );
+}
+
+#[test]
 fn assignment_options_golden() {
     let mut configured = assignment(&["DP-1"], Source::video("/wall/a.mp4"));
     configured.fill_mode = FillMode::Fit;

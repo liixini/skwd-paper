@@ -1,6 +1,6 @@
 #![cfg(test)]
 
-use super::deny_filter;
+use super::{deny_filter, deny_filter_with_network};
 
 const X32_GUARD: usize = if cfg!(target_arch = "x86_64") { 2 } else { 0 };
 
@@ -13,6 +13,14 @@ fn filter_shape() {
     assert_eq!(program[4 + X32_GUARD].k, libc::SYS_execve as u32);
     assert_eq!(program[6 + X32_GUARD].k, libc::SYS_ptrace as u32);
     assert_eq!(program[program.len() - 2].k, libc::SECCOMP_RET_ALLOW);
+}
+
+#[test]
+fn network_filter_does_not_gate_inet_sockets() {
+    let program = deny_filter_with_network(&[libc::SYS_execve], true);
+    assert_eq!(program.len(), 4 + X32_GUARD + 2 + 1);
+    assert_eq!(program[program.len() - 1].k, libc::SECCOMP_RET_ALLOW);
+    assert!(!program.iter().any(|instruction| instruction.k == libc::SYS_socket as u32));
 }
 
 #[test]

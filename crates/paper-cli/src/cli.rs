@@ -86,6 +86,11 @@ pub(crate) struct ApplyArgs {
     pub(crate) mute: Option<bool>,
     #[arg(long)]
     pub(crate) volume: Option<u32>,
+    #[arg(
+        long,
+        help = "Optional audio source path or URL for a video source; defaults to the video's own audio"
+    )]
+    pub(crate) audio_source: Option<String>,
     #[arg(long, value_enum)]
     pub(crate) layer: Option<LayerArg>,
     #[arg(
@@ -109,7 +114,7 @@ pub(crate) struct ApplyArgs {
     pub(crate) idle_seconds: Option<u32>,
     #[arg(long)]
     pub(crate) properties: Option<String>,
-    #[arg(long, help = "Apply wallpapers together using JSON, @file, or - to read JSON from stdin", conflicts_with_all = ["output", "path", "kind", "fill_mode", "mute", "volume", "layer", "transition", "transition_from", "effect", "duration_ms", "idle_seconds", "properties"])]
+    #[arg(long, help = "Apply wallpapers together using JSON, @file, or - to read JSON from stdin", conflicts_with_all = ["output", "path", "kind", "fill_mode", "mute", "volume", "audio_source", "layer", "transition", "transition_from", "effect", "duration_ms", "idle_seconds", "properties"])]
     pub(crate) manifest: Option<String>,
     #[arg(
         long,
