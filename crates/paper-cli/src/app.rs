@@ -3,7 +3,7 @@ use anyhow::{Context, Result, anyhow};
 use paper_control::{
     ApplyRequest, Assignment, AudioSetRequest, CapabilitiesRequest, FillMode, Layer, PauseRequest,
     RendererPolicy, Request, RequestParams, Source, SourceKind, StatusRequest, StopRequest,
-    TransitionPolicy, is_remote_url, is_video_path,
+    TransitionPolicy, is_url, is_video_path,
 };
 use std::io::Read;
 use std::path::Path;
@@ -134,7 +134,7 @@ fn resolve_paths(request: &mut ApplyRequest) -> Result<()> {
             .chain(assignment.audio_source.as_mut())
             .chain(assignment.transition.as_mut().and_then(|transition| transition.from.as_mut()));
         for path in paths {
-            if !path.trim().is_empty() && !path.starts_with('-') && !is_remote_url(path) {
+            if !path.trim().is_empty() && !path.starts_with('-') && !is_url(path) {
                 *path = std::path::absolute(&*path)?
                     .into_os_string()
                     .into_string()

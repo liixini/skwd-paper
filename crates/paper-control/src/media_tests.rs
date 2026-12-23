@@ -16,11 +16,12 @@ fn remote_urls_are_video_sources() {
     for url in [
         "http://127.0.0.1:8765/clip.mp4",
         "https://example.com/watch?v=abc",
-        "https://example.com/live",
+        "HTTPS://example.com/live",
         "https://example.com/feed.m3u8",
         "rtsp://192.168.1.5:8554/cam",
         "RTMP://example.com/live/stream",
     ] {
+        assert!(is_url(url), "{url}");
         assert!(is_remote_url(url), "{url}");
         assert!(is_video_path(url), "{url}");
     }
@@ -32,8 +33,34 @@ fn remote_urls_are_video_sources() {
         "1http://example.com",
         "http:example.com",
         "/tmp/http://example.com",
+        "my_scheme://example.com/video",
+        "file:///tmp/clip.mp4",
     ] {
         assert!(!is_remote_url(path), "{path}");
+    }
+    let file_url = "file:///tmp/clip.mp4";
+    assert!(is_url(file_url));
+    assert!(is_video_path(file_url));
+}
+
+#[test]
+fn remote_urls_in_embedded_commands_and_manifests() {
+    for text in [
+        "--audio-source https://example.com/audio.m4a",
+        r#"[{"output":"DP-1","video":"http://127.0.0.1:8765/clip.mp4"}]"#,
+        r#"{"assignments":[{"source":{"kind":"video","path":"https://example.com/v"}}]}"#,
+        "url=rtsp://192.168.1.5:8554/cam",
+    ] {
+        assert!(contains_remote_url(text), "{text}");
+    }
+    for text in [
+        r#"{"assignments":[{"source":{"kind":"video","path":"file:///tmp/clip.mp4"}}]}"#,
+        "/tmp/http://example.com",
+        "https://",
+        r#"{"source":{"path":"my_scheme://example.com/video"}}"#,
+        "/home/user/videos/clip.mp4",
+    ] {
+        assert!(!contains_remote_url(text), "{text}");
     }
 }
 

@@ -23,6 +23,40 @@ fn network_filter_does_not_gate_inet_sockets() {
     assert!(!program.iter().any(|instruction| instruction.k == libc::SYS_socket as u32));
 }
 
+#[cfg(target_os = "linux")]
+fn socket_probe(filter: &[libc::sock_filter]) -> i32 {
+    unsafe {
+        let pid = libc::fork();
+        if pid < 0 {
+            return -1;
+        }
+        if pid == 0 {
+            if super::apply(filter, false, None).is_err() {
+                libc::_exit(10);
+            }
+            let fd = libc::syscall(libc::SYS_socket, libc::AF_INET, libc::SOCK_STREAM, 0) as i32;
+            if fd >= 0 {
+                libc::close(fd);
+                libc::_exit(0);
+            }
+            let error = *libc::__errno_location();
+            libc::_exit(if error == libc::EPERM { 1 } else { 2 });
+        }
+        let mut status = 0;
+        if libc::waitpid(pid, &mut status, 0) < 0 {
+            return -1;
+        }
+        if libc::WIFEXITED(status) { libc::WEXITSTATUS(status) } else { -1 }
+    }
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn inet_socket_probe() {
+    assert_eq!(socket_probe(&deny_filter(&[])), 1);
+    assert_eq!(socket_probe(&deny_filter_with_network(&[], true)), 0);
+}
+
 #[test]
 fn socket_gate_inet() {
     let program = deny_filter(&[]);

@@ -28,6 +28,18 @@ fn network_is_allowed_only_for_remote_url_arguments() {
     assert!(super::arguments_use_network(&audio));
     let local = vec!["skwd-wall-vk".to_string(), "*".to_string(), "/tmp/video.mp4".to_string()];
     assert!(!super::arguments_use_network(&local));
+    let multi = vec![
+        "skwd-wall-vk".to_string(),
+        "--multi-json".to_string(),
+        r#"[{"output":"DP-1","video":"https://example.com/video.mp4"}]"#.to_string(),
+    ];
+    assert!(super::arguments_use_network(&multi));
+    let multi_local = vec![
+        "skwd-wall-vk".to_string(),
+        "--multi-json".to_string(),
+        r#"[{"output":"DP-1","video":"file:///tmp/video.mp4"}]"#.to_string(),
+    ];
+    assert!(!super::arguments_use_network(&multi_local));
 }
 
 #[test]

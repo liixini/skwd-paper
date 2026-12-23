@@ -27,7 +27,7 @@ pub use transitions::TRANSITION_SOURCES_ENV;
 pub mod we_project;
 mod widget;
 
-pub use media::{VIDEO_EXTS, is_remote_url, is_video_path};
+pub use media::{VIDEO_EXTS, contains_remote_url, is_remote_url, is_url, is_video_path};
 pub use multi_video::MultiVideoEntry;
 pub use output_target::OutputTarget;
 pub use paper_command::{

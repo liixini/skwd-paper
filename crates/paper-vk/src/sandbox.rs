@@ -62,7 +62,9 @@ pub fn restrict_renderer_for(arguments: &[String]) -> Result<(), String> {
 
 #[cfg(target_os = "linux")]
 pub(crate) fn arguments_use_network(arguments: &[String]) -> bool {
-    arguments.iter().skip(1).any(|argument| paper_control::is_remote_url(argument))
+    arguments.iter().skip(1).any(|argument| {
+        paper_control::is_remote_url(argument) || paper_control::contains_remote_url(argument)
+    })
 }
 
 #[cfg(target_os = "linux")]
